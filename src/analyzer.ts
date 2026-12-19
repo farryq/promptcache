@@ -370,6 +370,62 @@ export function optimizeAnthropicPayload(payload: LlmRequestPayload): OptimizeRe
   return { payload: out, extractedVolatileLines, changes };
 }
 
+export function optimizeOpenAIPayload(payload: LlmRequestPayload): OptimizeResult {
+  const normalized = normalizeRequestPayload(payload);
+  const out: LlmRequestPayload = JSON.parse(JSON.stringify(normalized)) as LlmRequestPayload;
+  const changes: string[] = [];
+  const extractedVolatileLines: string[] = [];
+
+  if (typeof out.system === "string") {
+    const lines = out.system.split("\n");
+    const staticLines: string[] = [];
+    for (const line of lines) {
+      if (VOLATILE_PATTERNS.some((p) => p.regex.test(line))) {
+        extractedVolatileLines.push(line.trim());
+      } else {
+        staticLines.push(line);
+      }
+    }
+    const cleanSystem = staticLines.join("\n").trim();
+    out.system = cleanSystem;
+    if (extractedVolatileLines.length > 0) {
+      changes.push(`Moved ${extractedVolatileLines.length} volatile line(s) out of system prompt for OpenAI automatic prefix caching.`);
+      const note = `[Runtime Context]\n${extractedVolatileLines.join("\n")}`;
+      if (out.messages.length > 0 && out.messages[out.messages.length - 1].role === "user" && typeof out.messages[out.messages.length - 1].content === "string") {
+        out.messages[out.messages.length - 1].content = `${note}\n\n${out.messages[out.messages.length - 1].content as string}`;
+      } else {
+        out.messages.push({ role: "user", content: note });
+      }
+    }
+  }
+
+  if (Array.isArray(out.tools) && out.tools.length > 0) {
+    out.tools.sort((a, b) => {
+      const na = String(a.name ?? (a.function as Record<string, unknown> | undefined)?.name ?? "");
+      const nb = String(b.name ?? (b.function as Record<string, unknown> | undefined)?.name ?? "");
+      return na.localeCompare(nb);
+    });
+    changes.push(`Sorted ${out.tools.length} tool(s) deterministically for byte-identical KV prefix.`);
+  }
+
+  return { payload: out, extractedVolatileLines, changes };
+}
+
+export function renderCacheMarkdown(report: PromptCacheReport): string {
+  const lines = [
+    `### ⚡ promptcache Report (\`${report.model}\`) — **Grade ${report.grade} (${report.avgCacheHitRatePct}% Hit Rate)**`,
+    "",
+    `| Metric | Value |`,
+    `| :--- | ---: |`,
+    `| **Turns Analyzed** | ${report.turnsAnalyzed} |`,
+    `| **Avg Prefix** | ${report.avgPrefixTokens} tok |`,
+    `| **Wasted / Turn** | ${report.wastedTokensPerTurn} tok |`,
+    `| **Est. Wasted / 10k Turns** | $${report.estimatedWastedUsdPer10kTurns.toFixed(2)} |`,
+    `| **Cache Busters** | ${report.findings.length} |`,
+  ];
+  return lines.join("\n");
+}
+
 export function loadRequestsJsonl(filePath: string): LlmRequestPayload[] {
   const raw = fs.readFileSync(filePath, "utf8").trim();
   if (!raw) return [];
