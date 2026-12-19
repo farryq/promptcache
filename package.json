@@ -1,0 +1,53 @@
+{
+  "name": "@farryq/promptcache",
+  "version": "0.1.0",
+  "description": "Zero-dependency LLM Prompt Caching prefix-breakpoint auditor, wasted-spend calculator & auto-optimizer for Anthropic cache_control and OpenAI automatic prompt caching.",
+  "type": "module",
+  "license": "MIT",
+  "author": "farryq",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farryq/promptcache.git"
+  },
+  "homepage": "https://github.com/farryq/promptcache#readme",
+  "bugs": {
+    "url": "https://github.com/farryq/promptcache/issues"
+  },
+  "keywords": [
+    "prompt-caching",
+    "anthropic",
+    "openai",
+    "llm-cost",
+    "finops",
+    "tokens",
+    "ai-agents",
+    "cache-control",
+    "optimization",
+    "cli"
+  ],
+  "bin": {
+    "promptcache": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.4"
+  }
+}
