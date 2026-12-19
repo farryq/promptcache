@@ -15,8 +15,8 @@ One dynamic timestamp (`2026-12-19T21:00:01Z`), UUID, `request_id`, or shuffled 
 ## Quick Start
 
 ```bash
-# Audit multi-turn LLM request logs in CI and fail if prefix cache hit rate drops below 75%
-npx @farryq/promptcache audit requests.jsonl --model claude-sonnet-4 --min-hit-rate 75
+# Audit multi-turn LLM request logs in CI and export a dark-mode HTML prefix waterfall report
+npx @farryq/promptcache audit requests.jsonl --model claude-sonnet-4 --min-hit-rate 75 --html cache-report.html
 
 # Auto-optimize a request payload (moves timestamps/UUIDs to tail, sorts tools, injects cache_control)
 npx @farryq/promptcache optimize request.json --out request.cached.json

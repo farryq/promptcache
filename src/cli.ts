@@ -8,6 +8,7 @@ import {
   renderReport,
   type LlmRequestPayload,
 } from "./analyzer.js";
+import { renderCacheHtml } from "./html.js";
 
 function argVal(args: string[], flag: string): string | undefined {
   const i = args.indexOf(flag);
@@ -17,17 +18,18 @@ function argVal(args: string[], flag: string): string | undefined {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
-    console.log(`promptcache v0.1.0 — LLM Prompt Caching prefix-breakpoint auditor, wasted-spend calculator & auto-optimizer
+    console.log(`promptcache v0.2.0 — LLM Prompt Caching prefix-breakpoint auditor, wasted-spend calculator & auto-optimizer
 
 Usage:
-  promptcache audit <requests.jsonl> [--model claude-sonnet-4] [--min-hit-rate 70] [--json]
+  promptcache audit <requests.jsonl> [--model claude-sonnet-4] [--min-hit-rate 70] [--html <report.html>] [--json]
   promptcache optimize <request.json> [--out optimized.json]
-  promptcache --demo [--json]`);
+  promptcache --demo [--html <report.html>] [--json]`);
     return;
   }
 
   const isJson = args.includes("--json");
   const model = argVal(args, "--model");
+  const htmlPath = argVal(args, "--html");
   const outPath = argVal(args, "--out") ?? argVal(args, "--output");
 
   if (args.includes("--demo")) {
@@ -37,7 +39,12 @@ Usage:
     const opt1 = optimizeAnthropicPayload(demo[1]);
     const after = analyzePromptCache([opt0.payload, opt1.payload], { model });
 
-    if (isJson) {
+    if (htmlPath) {
+      const dest = path.resolve(htmlPath);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, renderCacheHtml(before, "promptcache Demo — Before Optimization"), "utf8");
+      console.log(`Wrote HTML cache waterfall report to ${htmlPath}`);
+    } else if (isJson) {
       console.log(JSON.stringify({ before, after, changes: opt0.changes }, null, 2));
     } else {
       console.log("=== BEFORE OPTIMIZATION ===");
@@ -50,7 +57,7 @@ Usage:
 
   const cmd = args[0];
   const rest = args.slice(1);
-  const flagsWithValues = new Set(["--model", "--min-hit-rate", "--out", "--output"]);
+  const flagsWithValues = new Set(["--model", "--min-hit-rate", "--out", "--output", "--html"]);
   const fileArg = rest.find((a, i) => !a.startsWith("-") && !flagsWithValues.has(rest[i - 1] ?? ""));
 
   if (!fileArg) {
@@ -62,7 +69,14 @@ Usage:
   if (cmd === "audit") {
     const reqs = loadRequestsJsonl(path.resolve(fileArg));
     const report = analyzePromptCache(reqs, { model });
-    console.log(isJson ? JSON.stringify(report, null, 2) : renderReport(report));
+    if (htmlPath) {
+      const dest = path.resolve(htmlPath);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, renderCacheHtml(report), "utf8");
+      console.log(`Wrote HTML cache waterfall report to ${htmlPath}`);
+    } else {
+      console.log(isJson ? JSON.stringify(report, null, 2) : renderReport(report));
+    }
     const minHitRaw = argVal(rest, "--min-hit-rate");
     if (minHitRaw && Number.isFinite(Number(minHitRaw)) && report.avgCacheHitRatePct < Number(minHitRaw)) {
       process.exitCode = 1;

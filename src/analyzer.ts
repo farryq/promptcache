@@ -129,10 +129,36 @@ function toolOrderChanged(prev?: Array<Record<string, unknown>>, cur?: Array<Rec
   return [...pNames].sort().join("|") === [...cNames].sort().join("|");
 }
 
+export function normalizeRequestPayload(raw: LlmRequestPayload): LlmRequestPayload {
+  // Hoist leading OpenAI role:"system" message(s) into top-level `system` for unified prefix analysis
+  if (!raw.system && Array.isArray(raw.messages) && raw.messages.length > 0) {
+    const sysParts: string[] = [];
+    const restMessages: PromptMessage[] = [];
+    let stillLeading = true;
+    for (const m of raw.messages) {
+      if (stillLeading && m.role === "system") {
+        sysParts.push(stringifyContent(m.content));
+      } else {
+        stillLeading = false;
+        restMessages.push(m);
+      }
+    }
+    if (sysParts.length > 0) {
+      return {
+        ...raw,
+        system: sysParts.join("\n\n"),
+        messages: restMessages,
+      };
+    }
+  }
+  return raw;
+}
+
 export function analyzePromptCache(
   requests: LlmRequestPayload[],
   options: { model?: string } = {}
 ): PromptCacheReport {
+  requests = requests.map(normalizeRequestPayload);
   const model = options.model ?? requests[0]?.model ?? "claude-sonnet-4";
   const pricing = MODEL_CACHE_PRICING[model] ?? MODEL_CACHE_PRICING["claude-sonnet-4"];
 
