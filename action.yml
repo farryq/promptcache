@@ -1,0 +1,30 @@
+name: "promptcache Prompt Caching Auditor"
+description: "Audit LLM prompt payloads for prefix-cache breakpoints, wasted spend & optimization opportunities."
+author: "farryq"
+branding:
+  icon: "zap"
+  color: "green"
+inputs:
+  target:
+    description: "Prompt JSON payload file to audit"
+    required: true
+  provider:
+    description: "Target provider (anthropic or openai)"
+    required: false
+    default: "anthropic"
+  markdown-summary:
+    description: "Append Markdown caching report to GITHUB_STEP_SUMMARY"
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - shell: bash
+      run: |
+        if [ "${{ inputs.markdown-summary }}" = "true" ]; then
+          npx -y @farryq/promptcache@0.4.0 audit "${{ inputs.target }}" --provider "${{ inputs.provider }}" --markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+        npx -y @farryq/promptcache@0.4.0 audit "${{ inputs.target }}" --provider "${{ inputs.provider }}"

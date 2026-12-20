@@ -1,6 +1,6 @@
 {
   "name": "@farryq/promptcache",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Zero-dependency LLM Prompt Caching prefix-breakpoint auditor, wasted-spend calculator & auto-optimizer for Anthropic cache_control and OpenAI automatic prompt caching.",
   "type": "module",
   "license": "MIT",

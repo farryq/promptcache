@@ -34,6 +34,16 @@ const report = analyzePromptCache(requests, { model: "claude-sonnet-4" });
 const { payload, extractedVolatileLines, changes } = optimizeAnthropicPayload(requests[0]);
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: farryq/promptcache@v0.4.0
+  with:
+    target: requests.jsonl
+    provider: anthropic
+    markdown-summary: "true"
+```
+
 ## License
 
 MIT © farryq
